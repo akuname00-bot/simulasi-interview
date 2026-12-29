@@ -67,14 +67,18 @@ jobs:
           sudo apt-get update && sudo apt-get install -y lftp
           DIR="${APP_DIR:-simulasi-interview}"
           lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "${FTP_PORT:-21}" "$FTP_SERVER" << EOF
+          debug 3
           set cmd:fail-exit true
           set ftp:ssl-allow false
           set ftp:passive-mode true
+          set ftp:prefer-epsv false
           set ftp:list-options -a
-          set net:max-retries 3
+          set net:max-retries 5
+          set net:reconnect-interval-base 10
           set net:timeout 60
+          cls -l
           mkdir -p -f $DIR/tmp
-          mirror -R -L --delete --parallel=4 deploy/build $DIR/build
+          mirror -R -L --delete --parallel=1 --verbose deploy/build $DIR/build
           put -O $DIR deploy/app.js
           put -O $DIR/tmp deploy/tmp/restart.txt
           bye
