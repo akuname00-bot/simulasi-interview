@@ -1,0 +1,132 @@
+// File: prisma/schema.prisma
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "rhel-openssl-1.1.x", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String             @id @default(uuid())
+  email        String             @unique
+  username     String             @unique
+  password     String
+  role         Role               @default(USER)
+  gender       String?
+  phoneNumber  String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  sessions     InterviewSession[]
+  authSessions AuthSession[]
+}
+
+model AuthSession {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceName   String   @default("Perangkat Tidak Dikenal")
+  deviceType   String   @default("desktop")
+  browser      String   @default("Browser Tidak Dikenal")
+  os           String   @default("OS Tidak Dikenal")
+  userAgent    String?  @db.Text
+  ipAddress    String?
+  lastActiveAt DateTime @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+}
+
+model GuestPresence {
+  id          String   @id
+  sessionId   String?
+  currentView String   @default("home")
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([lastSeenAt])
+}
+
+model AiUsageLog {
+  id           String   @id @default(uuid())
+  provider     String   @default("OpenRouter")
+  modelName    String
+  taskType     String   // "INTERVIEW_TURN" | "SESSION_CLOSING" | "FINAL_EVALUATION"
+  status       String   // "SUCCESS" | "FAILED"
+  latencyMs    Int?
+  errorMessage String?  @db.Text
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([modelName])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model JobPosition {
+  id          Int                @id @default(autoincrement())
+  title       String
+  description String?            @db.Text
+  keywords    String?            @db.Text // Berisi 5-10 Hard Skills dipisah koma
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  questions   QuestionBank[]
+  sessions    InterviewSession[]
+}
+
+model QuestionBank {
+  id            Int         @id @default(autoincrement())
+  jobPositionId Int
+  jobPosition   JobPosition @relation(fields: [jobPositionId], references: [id], onDelete: Cascade)
+  questionText  String      @db.Text
+  hrdIndicator  String      @db.Text // Akan berisi gabungan Standar Lulus, Red Flag, & Probing
+  orderNumber   Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model InterviewSession {
+  id              String        @id @default(uuid())
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  jobPositionId   Int?
+  jobPosition     JobPosition?  @relation(fields: [jobPositionId], references: [id], onDelete: SetNull)
+  status          SessionStatus @default(IN_PROGRESS)
+  totalScore      Int           @default(0)
+  durationSeconds Int           @default(0)
+  overallFeedback String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  messages        Message[]
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Message {
+  id                 String           @id @default(uuid())
+  sessionId          String
+  session            InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender             Sender
+  messageText        String           @db.Text
+  questionScore      Int?
+  relevanceScore     Int?
+  structureScore     Int?
+  contextScore       Int?
+  specificSuggestion String?          @db.Text
+  createdAt          DateTime         @default(now())
+}
+
+enum Sender {
+  USER
+  AI
+}
