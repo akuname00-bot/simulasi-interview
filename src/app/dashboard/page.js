@@ -103,6 +103,29 @@ const FAQ_LIST = [
   },
 ];
 
+// Jam berjalan sesuai waktu perangkat pengguna
+function LiveClock() {
+  const [now, setNow] = useState(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (!now) return null;
+
+  return (
+    <time dateTime={now.toISOString()} className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white px-4 py-2.5 text-sm text-[#31446f]">
+      <Clock className="w-4 h-4 text-[#1d4ed8]" />
+      <span className="font-bold text-[#0b1f4d] tabular-nums">
+        {now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })}
+      </span>
+      <span>{now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+    </time>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
 
@@ -833,6 +856,9 @@ export default function DashboardPage() {
       <main className="flex-1 w-full">
         {/* HERO */}
         <section className="bg-[#dbe8ff] pt-28 sm:pt-36 px-4 sm:px-6 overflow-hidden">
+          <div className="max-w-5xl mx-auto mb-6">
+            <LiveClock />
+          </div>
           <div className="max-w-5xl mx-auto grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:gap-12 lg:items-end">
             <h1 className="text-4xl sm:text-6xl font-bold tracking-[-0.04em] leading-[1.02] text-[#0b1f4d] text-balance">
               {user ? `Halo, ${user.username}. Siap latihan wawancara?` : 'Latihan wawancara sebelum hari yang sebenarnya.'}
